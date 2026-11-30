@@ -7,5 +7,7 @@ public enum VendorStatus
     Inactive = 2,
     Suspended = 3,
     Pending = 4,
-     Deleted = 5
+    Approved = 5,
+    Rejected = 6,
+     Deleted = 7
 }

@@ -89,4 +89,14 @@ public static class UserError
             "Role assignment failed.",
             "An unexpected error occurred while assigning a role to the user."
         );
+        public static BaseError FailedToRemoveUserFromCurrentRoles() =>
+        BaseError.InternalServerError(
+            "Failed to remove user from current roles.",
+            "An unexpected error occurred while removing the user from their current roles."
+        );
+        public static BaseError FailedToAddUserToNewRole() =>
+        BaseError.InternalServerError(
+            "Failed to add user to new role.",
+            "An unexpected error occurred while adding the user to the new role."       
+    );
 }

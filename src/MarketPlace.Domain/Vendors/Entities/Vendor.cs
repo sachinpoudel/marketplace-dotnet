@@ -24,6 +24,10 @@ public sealed class Vendor : AggregateRoot<VendorId>
 
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public string ApprovedBy { get; private set; } = string.Empty;
+    public DateTime? ApprovedAt { get; private set; }
+    public string? RejectedBy { get; private set; }
+    public string RejectionReason { get; private set; } = string.Empty;
 
     public ICollection<Product> Products { get; private set; } = new List<Product>();
     public Guid UserId { get; private set; }
@@ -73,7 +77,7 @@ public sealed class Vendor : AggregateRoot<VendorId>
             legalName,
             tradeName,
             description,
-            VendorStatus.Active,
+            VendorStatus.Pending,
             businessAddress,
             contactEmail
         );
@@ -125,6 +129,36 @@ public sealed class Vendor : AggregateRoot<VendorId>
         return Result.Success();
     }
 
+
+ public Result Approve(Guid adminId)
+    {
+        if (Status != VendorStatus.Pending)
+        {
+            return Result.Failure(VendorError.InvalidStatusTransition());
+        }
+
+        Status = VendorStatus.Active;
+        UpdatedAt = DateTime.UtcNow;
+        ApprovedBy = adminId.ToString();
+        ApprovedAt = DateTime.UtcNow;
+        RaiseDomainEvent(new VendorApprovedEvent(Id));
+        return Result.Success();
+    }
+
+    public Result Reject(Guid adminId, string rejectionReason)
+    {
+        if (Status != VendorStatus.Pending)
+        {
+            return Result.Failure(VendorError.InvalidStatusTransition());
+        }
+
+        Status = VendorStatus.Rejected;
+        UpdatedAt = DateTime.UtcNow;
+        RejectedBy = adminId.ToString();
+        RejectionReason = rejectionReason;
+        RaiseDomainEvent(new VendorRejectedEvent(Id, rejectionReason));
+        return Result.Success();
+    }
     public void Delete()
     {
         if (Status == VendorStatus.Deleted)

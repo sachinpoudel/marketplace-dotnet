@@ -38,5 +38,9 @@ namespace MarketPlace.Domain.Common.BaseErrors.Errors;
     {
         return BaseError.InternalServerError("Vendor creation failed.", "An error occurred while creating the vendor.");
     }
+    public static BaseError VendorRejectFailed()
+    {
+        return BaseError.InternalServerError("Vendor REject failed.", "An error occurred while updating the vendor.");
+    }
     
 }

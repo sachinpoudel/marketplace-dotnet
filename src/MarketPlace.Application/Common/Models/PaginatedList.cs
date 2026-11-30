@@ -1,7 +1,12 @@
+using MarketPlace.Application.Features.Admin.Users.Dto;
+
 namespace MarketPlace.Application.Common.Models;
 
 public sealed class PaginatedList<T>
 {
+    private List<UserDto> users;
+    private int pageSize;
+
     public List<T> Items { get; }
     public int PageNumber { get; }
     public int TotalPages { get; }
@@ -16,5 +21,12 @@ public sealed class PaginatedList<T>
         TotalCount = count;
         TotalPages = (int)Math.Ceiling(count / (double)pageSize);
         Items = items;
+    }
+
+    public PaginatedList(List<UserDto> users, int pageNumber, int pageSize)
+    {
+        this.users = users;
+        PageNumber = pageNumber;
+        this.pageSize = pageSize;
     }
 }
