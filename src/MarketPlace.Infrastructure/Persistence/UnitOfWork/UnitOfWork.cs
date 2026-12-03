@@ -1,21 +1,28 @@
+using System;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using MaketPlace.Application.Common.Interfaces.UnitOfWork;
 using MarketPlace.Application.Common.Interfaces.Repositories;
+using MarketPlace.Domain.Common.Entities;
+using MarketPlace.Infrastructure.Persistence.Outbox;
+using MediatR;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace MarketPlace.Infrastructure.Persistence.UnitOfWork;
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using MarketPlace.Domain.Common.Entities;
-using MediatR;
-using Microsoft.EntityFrameworkCore.Storage;
+using System.Text.Json.Serialization;
+using MarketPlace.Infrastructure.Persistence.Outbox.Converters;
 
 public class UnitOfWork : IUnitOfWork, IDisposable
 {
     private readonly ApplicationDbContext _context;
     private IDbContextTransaction _currentTransaction; // this means that we can have only one transaction at a time
     private bool _disposed;
-    private readonly IPublisher _publisher;
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        Converters = { new VendorIdJsonConverter() },
+    };
 
     public IProductRepository ProductRepository { get; }
     public ICategoryRepository CategoryRepository { get; }
@@ -33,8 +40,7 @@ public class UnitOfWork : IUnitOfWork, IDisposable
         IOrderRepository orderRepository,
         ICartRepository cartRepository,
         IPaymentRepository paymentRepository,
-        IReviewRepository reviewRepository,
-        IPublisher publisher
+        IReviewRepository reviewRepository
     )
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
@@ -45,65 +51,65 @@ public class UnitOfWork : IUnitOfWork, IDisposable
         CartRepository = cartRepository;
         PaymentRepository = paymentRepository;
         ReviewRepository = reviewRepository;
-        _publisher = publisher ?? throw new ArgumentNullException(nameof(publisher));
     }
 
-public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
-{
-    int result = 0;
-
-    try
+    public async Task<int> CommitAsync(CancellationToken cancellationToken = default)
     {
-        while (true)
+        try
         {
-            var aggregatesWithEvents = _context.ChangeTracker
-                .Entries<IAggregateRoot>()
+            var aggregatesWithEvents = _context
+                .ChangeTracker.Entries<IAggregateRoot>()
                 .Select(e => e.Entity)
                 .Where(e => e.DomainEvents.Any())
                 .ToList();
 
-            if (aggregatesWithEvents.Count == 0)
-            {
-                break;
-            }
+            var domainEvents = aggregatesWithEvents.SelectMany(e => e.DomainEvents).ToList();
 
-            var domainEvents = aggregatesWithEvents
-                .SelectMany(e => e.DomainEvents)
+            var outboxMessages = domainEvents
+                .Select(domainEvent =>
+                {
+                    var eventType = domainEvent.GetType();
+
+                    var type =
+                        eventType.FullName
+                        ?? throw new InvalidOperationException(
+                            "Domain event type could not be determined."
+                        );
+
+                    var content = JsonSerializer.Serialize(
+                        domainEvent,
+                        eventType,
+                        SerializerOptions
+                    );
+                    return new OutboxMessage(type, content);
+                })
                 .ToList();
 
+            await _context.Set<OutboxMessage>().AddRangeAsync(outboxMessages, cancellationToken);
+
             foreach (var aggregate in aggregatesWithEvents)
-            {
                 aggregate.ClearDomainEvents();
-            }
 
-            foreach (var domainEvent in domainEvents)
-            {
-                await _publisher.Publish(domainEvent, cancellationToken);
-            }
+            var result = await _context.SaveChangesAsync(cancellationToken);
+
+            if (_currentTransaction != null)
+                await _currentTransaction.CommitAsync(cancellationToken);
+
+            return result;
         }
-
-        result = await _context.SaveChangesAsync(cancellationToken);
-
-        if (_currentTransaction != null)
+        catch
         {
-            await _currentTransaction.CommitAsync(cancellationToken);
-        }
+            if (_currentTransaction != null)
+                await RollbackAsync(cancellationToken);
 
-        return result;
-    }
-    catch
-    {
-        if (_currentTransaction != null)
-        {
-            await RollbackAsync(cancellationToken);
+            throw;
         }
-        throw;
+        finally
+        {
+            await DisposeTransactionAsync();
+        }
     }
-    finally
-    {
-        await DisposeTransactionAsync();
-    }
-}
+
     public async Task RollbackAsync(CancellationToken cancellationToken = default)
     {
         if (_currentTransaction is null)

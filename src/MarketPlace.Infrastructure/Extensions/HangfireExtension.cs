@@ -17,8 +17,8 @@ public static class HangfireExtension
     {
         services.AddHangfire((provider,config) =>
         {
-            var connString = provider.GetRequiredService<IOptions<ConnectionSettings>>().Value.ConnectionString;
             var hangfireSettings = provider.GetRequiredService<IOptions<HangfireSettings>>().Value;
+            var connString = provider.GetRequiredService<IOptions<ConnectionSettings>>().Value.ConnectionString;
 
                config.SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
                 .UseSimpleAssemblyNameTypeSerializer()
@@ -33,12 +33,12 @@ public static class HangfireExtension
                     options.UseNpgsqlConnection(connString);
                 });
 
+        });
 
             services.AddHangfireServer(options =>
             {
-                options.WorkerCount = hangfireSettings?.WorkerCount ?? 1;
+                options.WorkerCount = services.BuildServiceProvider().GetRequiredService<IOptions<HangfireSettings>>().Value.WorkerCount;
             });
-        });
         return services;
     }
 }

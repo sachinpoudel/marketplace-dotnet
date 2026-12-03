@@ -59,8 +59,8 @@ public class CreateProductCommandHandler
             return Result<ProductsListItemDto>.Failure(UserError.UserNotAuthenticated());
         }
         var vendor = await _vendor_repository.GetVendorUserIdAsync(currentUserId, cancellationToken);
-        // var vendorId = VendorId.Create(currentUserId); // assuming the vendorId is the same as the current user's id
-        // Console.WriteLine($"VendorId: {vendorId.Value}"); // Log the vendorId for debugging
+        var vendorId = VendorId.Create(currentUserId); // assuming the vendorId is the same as the current user's id
+        Console.WriteLine($"VendorId: {vendorId.Value}"); // Log the vendorId for debugging
         if (vendor is null)
         {
             return Result<ProductsListItemDto>.Failure(VendorError.VendorNotFoundOrInactive());

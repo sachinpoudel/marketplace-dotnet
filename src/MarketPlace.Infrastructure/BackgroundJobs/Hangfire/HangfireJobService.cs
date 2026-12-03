@@ -5,10 +5,10 @@ using MarketPlace.Application.Common.Interfaces.BackgroundJobs;
 
 namespace MarketPlace.Infrastructure.BackgroundJobs.Hangfire;
 
-public class HangfireJobService : IBackgroundJobService
+public class HangfireJobService(IBackgroundJobClient backgroundJobClient) : IBackgroundJobService
 {
     public string Enqueue<T>(Expression<Func<T, Task>> methodCall)
     {
-        return BackgroundJob.Enqueue(methodCall); // 
+        return backgroundJobClient.Enqueue(methodCall); // 
     }
 }

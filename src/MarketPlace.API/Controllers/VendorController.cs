@@ -1,3 +1,4 @@
+using MarketPlace.API.Contracts.Vendors;
 using MarketPlace.Application.Features.Vendors.Command;
 using MarketPlace.Application.Features.Vendors.Command.Create;
 using MediatR;
@@ -11,12 +12,25 @@ namespace MarketPlace.API.Controllers;
 public class VendorController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
+    [Consumes("multipart/form-data")]
     public async Task<IActionResult> CreateVendor(
-        CreateVendorCommand request,
+        [FromForm] CreateVendorRequest request,
         CancellationToken cancellationToken
     )
     {
-        var result = await mediator.Send(request, cancellationToken);
+        var images = request.ProfileUrl?.Select(file => new ImageUploadCommand(
+            file.OpenReadStream(),
+            file.FileName
+        ));
+        var command = new CreateVendorCommand(
+            request.LegalName,
+            request.TradeName,
+            request.Description,
+            images?.ToList(),
+            request.BusinessAddress,
+            request.ContactEmail
+        );
+        var result = await mediator.Send(command, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
     }
 }

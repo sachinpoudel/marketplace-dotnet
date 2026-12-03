@@ -1,3 +1,4 @@
+using Hangfire;
 using MarketPlace.Api.Extensions;
 using MarketPlace.API.Extensions;
 using MarketPlace.Application.Extensions;
@@ -5,6 +6,7 @@ using MarketPlace.Infrastructure;
 using MarketPlace.Infrastructure.BackgroundJobs;
 using MarketPlace.Infrastructure.Extensions;
 using MarketPlace.Infrastructure.Identity.Services;
+using Scalar.AspNetCore;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration().Enrich.FromLogContext().WriteTo.Console().CreateLogger();
@@ -19,14 +21,13 @@ try
     builder.Services.AddApplication();
     builder.AddPresentation();
 
-    builder.Services.AddOpenApi();
-
+builder.Services.AddApiDocumentation();
     var app = builder.Build();
 
     await app.Services.SeedIdentityRolesAsync();
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi();
+        app.UseApiDocumentation();
     }
     app.UseRouting();
     app.UseExceptionHandler();
@@ -37,7 +38,7 @@ try
     app.MapControllers();
     app.MapHealthCheckEndpoint();
     app.MapPrometheusScrapingEndpoint();
-    app.MapGet("/", () => "Hello World!");
+app.UseHangfireDashboard();    app.MapGet("/", () => "Hello World!");
 
     app.Run();
 }

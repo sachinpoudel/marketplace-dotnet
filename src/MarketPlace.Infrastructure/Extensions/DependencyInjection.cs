@@ -1,5 +1,6 @@
 using System.Xml.Serialization;
 using MaketPlace.Application.Common.Interfaces.UnitOfWork;
+using MarketPlace.Application.Common.Interfaces.Admin;
 using MarketPlace.Application.Common.Interfaces.Auth;
 using MarketPlace.Application.Common.Interfaces.BackgroundJobs;
 using MarketPlace.Application.Common.Interfaces.Email;
@@ -8,6 +9,9 @@ using MarketPlace.Application.Common.Interfaces.PaymentGateway;
 using MarketPlace.Application.Common.Interfaces.Query;
 using MarketPlace.Application.Common.Interfaces.Repositories;
 using MarketPlace.Application.Features.Orders.Jobs;
+using MarketPlace.Application.Features.Vendors.Jobs;
+using MarketPlace.Domain.Orders.Events;
+using MarketPlace.Domain.Vendors.Events;
 using MarketPlace.Infrastructure.BackgroundJobs;
 using MarketPlace.Infrastructure.BackgroundJobs.Email;
 using MarketPlace.Infrastructure.BackgroundJobs.Hangfire;
@@ -18,6 +22,7 @@ using MarketPlace.Infrastructure.ExternalServices.Payments.khalti;
 using MarketPlace.Infrastructure.Identity.Models;
 using MarketPlace.Infrastructure.Identity.Services;
 using MarketPlace.Infrastructure.Persistence;
+using MarketPlace.Infrastructure.Persistence.Outbox;
 using MarketPlace.Infrastructure.Persistence.Queries;
 using MarketPlace.Infrastructure.Persistence.Repositories;
 using MarketPlace.Infrastructure.Persistence.UnitOfWork;
@@ -63,7 +68,9 @@ public static class InfrastructureExtensions
         services.AddScoped<IOrderConfirmationEmailJob, OrderConfirmationEmailJob>();
         services.AddScoped<IBackgroundJobService, HangfireJobService>();
         services.AddScoped<IImageStorage, CloudinaryStorageService>();
-
+        services.AddScoped<IUserAdministrationService, IdentityUserAdministrationService>();
+services.AddScoped<VendorApprovedEmailJob>();
+services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
         services
             .AddHttpClient<IPaymentGateway, KhaltiGateway>(
                 (serviceProvider, client) =>
@@ -117,6 +124,21 @@ public static class InfrastructureExtensions
 
         services.AddHostedService<ExpiredReservationWorker>();
         services.AddHostedService<PendingRefundWorker>();
+
+     
+
+      services.AddScoped<OutboxProcessor>();
+      services.AddHostedService<OutboxBackgroundService>();
+
+services.AddSingleton<IOutboxEventTypeRegistry>(_ =>
+    new OutboxEventTypeRegistry(
+        new[]
+        {
+            typeof(VendorApprovedEvent),
+            typeof(VendorRegisteredEvent),
+            typeof(OrderPlacedEvent)
+        }));
+
 
         return services;
     }

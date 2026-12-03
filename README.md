@@ -18,7 +18,7 @@ The project uses CQRS with MediatR to organize application operations and keeps 
 - [Running Locally](#running-locally)
 - [Configuration](#configuration)
 - [API and Monitoring Endpoints](#api-and-monitoring-endpoints)
-- [Development Notes](#development-notes)
+
 
 ## Overview
 
@@ -681,35 +681,6 @@ Additional endpoints:
 | `/metrics` | Prometheus metrics |
 | `/openapi/v1.json` | OpenAPI document in development |
 
-## Development Notes
-
-A few architectural decisions guide the implementation:
-
-**Keep business rules in the Domain layer.**
-
-Entities and aggregates should protect their own valid state transitions. Handlers coordinate use cases but should not become containers for all business rules.
-
-**Keep handlers focused on one use case.**
-
-Commands and queries should have clear responsibilities. Avoid combining unrelated operations into large services.
-
-**Use interfaces for infrastructure dependencies.**
-
-Application handlers should depend on abstractions for repositories, payment gateways, email, image storage, and background jobs.
-
-**Use domain events for important business facts.**
-
-Events allow other parts of the application to react to operations such as payment completion or order state changes without tightly coupling those operations.
-
-**Treat background processing as a separate execution path.**
-
-Jobs can fail independently of the original HTTP request. They should be designed with retries and safe repeated execution in mind.
-
-**Keep infrastructure proportional to the problem.**
-
-The project uses PostgreSQL, Hangfire, and monitoring tools without requiring every feature to become a separate service. Additional infrastructure should be introduced when there is a clear need.
-
----
 
 ## Project Documentation
 
