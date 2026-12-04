@@ -1,3 +1,4 @@
+
 using System;
 using MarketPlace.Application.Common.Interfaces.Repositories;
 using MarketPlace.Application.Features.Payments.Command.Refund;
@@ -26,35 +27,35 @@ public class OrderCancelledEventHandler(
             throw new InvalidOperationException("Order not found for this event.");
         }
 
-        foreach (var item in order.Items)
+        var payment = await paymentRepository.GetPaymentByOrderIdAsync(order.Id, cancellationToken);
+        var products = await productRepository.GetByIdAsync(order.Items.First().ProductId, cancellationToken);
+        if (payment == null )
         {
-            var product = await productRepository.GetByIdAsync(item.ProductId, cancellationToken);
-            if (product is null)
+            foreach (var item in order.Items)
             {
-                throw new InvalidOperationException(
-                    $"Product with ID {item.ProductId} not found for this order."
-                );
+                var product = await productRepository.GetByIdAsync(item.ProductId, cancellationToken);
+                if (product is null)
+                {
+                    throw new InvalidOperationException(
+                        $"Product with ID {item.ProductId} not found for this order."
+                    );
+                }
+                product.ReleaseReservedStock(item.Quantity);
             }
-            product.ReleaseReservedStock(item.Quantity);
         }
 
-        var payment = await paymentRepository.GetPaymentByOrderIdAsync(order.Id, cancellationToken);
-        if (payment is null)
+
+       
+        switch (payment.Status)
         {
-            return;
-        }
-       switch (payment.Status)
-        {
-            case PaymentStatus.Pending: 
-            payment.MarkAsFailed();
-            break;
+            case PaymentStatus.Pending:
+                payment.MarkAsFailed();
+                break;
 
             case PaymentStatus.Completed:
-               payment.MarkAsRefundPending();
-               break;
-                
+                products.ReStock(order.Items.First().Quantity);
+                payment.MarkAsRefundPending();
+                break;
         }
-
-      
     }
 }

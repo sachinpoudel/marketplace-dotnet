@@ -205,7 +205,14 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
         if (StockQuantity == 0)
             RaiseDomainEvent(new ProductOutOfStockEvent(Id, VendorId));
     }
+  public void ReStock(int quantity)
+    {
+        if (quantity <= 0)
+            throw new DomainException("Quantity to restock must be greater than zero.");
 
+        StockQuantity += quantity;
+        UpdatedAt = DateTime.UtcNow;
+    }
     public void IncreaseStock(int quantity)
     {
         if (quantity <= 0)

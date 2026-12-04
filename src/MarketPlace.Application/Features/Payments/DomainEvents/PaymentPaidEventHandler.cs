@@ -34,16 +34,25 @@ public sealed class PaymentPaidEventHandler(
                 throw new InvalidOperationException(
                     $"Failed to commit reserved stock for product with ID {item.ProductId}."
                 );
-
             var cart = await cartRepository.GetCartByUserIdAsync(order.UserId, cancellationToken);
             if (cart is null)
                 throw new InvalidOperationException(
                     $"Cart not found for user with ID {order.UserId}."
                 );
-            if (cart.Items.Any(i => i.ProductId == item.ProductId))
-            {
-                cart.ClearCart();
-            }
+
+            var productIds = order.Items.Select(i => i.ProductId).ToList();
+
+            var cartItemIds = cart.Items
+                .Where(i => productIds.Contains(i.ProductId))
+                .Select(i => i.Id)
+                .ToList();
+
+            cart.RemoveItems(cartItemIds);
+
+
+
+
+
         }
         order.ConsumeReservation();
         order.Confirm();

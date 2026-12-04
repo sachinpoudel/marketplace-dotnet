@@ -55,7 +55,7 @@ public class PayPaymentCommandHandler(
         return Result<PayPaymentDto>.Failure(PaymentError.PaymentNotPending());
     }
 
-    if (string.IsNullOrWhiteSpace(payment.ExternalReferenceId))
+    if (string.IsNullOrWhiteSpace(payment.ExternalReferenceId) && payment.ExternalReferenceId != request.Pidx)
     {
         return Result<PayPaymentDto>.Failure(PaymentError.PaymentGatewayError());
     }

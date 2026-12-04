@@ -104,6 +104,13 @@ public class KhaltiGateway : IPaymentGateway
 
         var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
 
+        // if(response.IsSuccessStatusCode){
+        //     throw new TimeoutException("Simulated timeout after Khalti refund.");        }
+
+        
+        if ((int)response.StatusCode >= 500)
+            throw new HttpRequestException("Simulated Khalti failure.");
+        
         if (!response.IsSuccessStatusCode)
         {
             return new PaymentRefundResponse(

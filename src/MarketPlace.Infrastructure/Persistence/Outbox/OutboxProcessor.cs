@@ -18,7 +18,10 @@ private static readonly JsonSerializerOptions SerializerOptions = new()
 {
     Converters =
     {
-        new VendorIdJsonConverter()
+        new VendorIdJsonConverter(),
+        new OrderIdJsonConverter(),
+        new ProductIdJsonConverter(),
+        new PaymentIdJsonConverter()
     }
 };
     public async Task ProcessPendingMessageAsync(CancellationToken cancellationToken = default)

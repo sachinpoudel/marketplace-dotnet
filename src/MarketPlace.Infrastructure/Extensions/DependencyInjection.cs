@@ -11,6 +11,8 @@ using MarketPlace.Application.Common.Interfaces.Repositories;
 using MarketPlace.Application.Features.Orders.Jobs;
 using MarketPlace.Application.Features.Vendors.Jobs;
 using MarketPlace.Domain.Orders.Events;
+using MarketPlace.Domain.Payments.Events;
+using MarketPlace.Domain.Products.Events;
 using MarketPlace.Domain.Vendors.Events;
 using MarketPlace.Infrastructure.BackgroundJobs;
 using MarketPlace.Infrastructure.BackgroundJobs.Email;
@@ -30,6 +32,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 
@@ -69,8 +72,8 @@ public static class InfrastructureExtensions
         services.AddScoped<IBackgroundJobService, HangfireJobService>();
         services.AddScoped<IImageStorage, CloudinaryStorageService>();
         services.AddScoped<IUserAdministrationService, IdentityUserAdministrationService>();
-services.AddScoped<VendorApprovedEmailJob>();
-services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
+        services.AddScoped<VendorApprovedEmailJob>();
+        services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
         services
             .AddHttpClient<IPaymentGateway, KhaltiGateway>(
                 (serviceProvider, client) =>
@@ -90,7 +93,7 @@ services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
             )
             .AddStandardResilienceHandler(options =>
             {
-                options.Retry.DisableForUnsafeHttpMethods();
+                // options.Retry.DisableForUnsafeHttpMethods();
                 ConfigureKhaltiResilience(options);
             });
 
@@ -125,20 +128,21 @@ services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
         services.AddHostedService<ExpiredReservationWorker>();
         services.AddHostedService<PendingRefundWorker>();
 
-     
+        services.AddScoped<OutboxProcessor>();
+        services.AddHostedService<OutboxBackgroundService>();
 
-      services.AddScoped<OutboxProcessor>();
-      services.AddHostedService<OutboxBackgroundService>();
-
-services.AddSingleton<IOutboxEventTypeRegistry>(_ =>
-    new OutboxEventTypeRegistry(
-        new[]
-        {
-            typeof(VendorApprovedEvent),
-            typeof(VendorRegisteredEvent),
-            typeof(OrderPlacedEvent)
-        }));
-
+        services.AddSingleton<IOutboxEventTypeRegistry>(_ => new OutboxEventTypeRegistry(
+            new[]
+            {
+                typeof(VendorApprovedEvent),
+                typeof(VendorRegisteredEvent),
+                typeof(OrderPlacedEvent),
+                typeof(ProductCreatedEvent),
+                typeof(OrderCancelledEvent),
+                typeof(PaymentPaidEvent),
+                typeof(PaymentRefundedEvent),
+            }
+        ));
 
         return services;
     }
@@ -152,21 +156,21 @@ services.AddSingleton<IOutboxEventTypeRegistry>(_ =>
         options.CircuitBreaker.MinimumThroughput = 5;
         options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
         options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(10);
+
+        options.Retry.OnRetry = args =>
+        {
+            Console.WriteLine($"Retrying Khalti request. Attempt: {args.AttemptNumber}, Delay:");
+
+            return ValueTask.CompletedTask;
+        };
     }
 }
 // Lookup gets at most 2 retries after the initial attempt.
 
-
-
 //Retry delay uses exponential backoff with jitter.
-
-
 
 //Each attempt has an 8-second timeout.
 
-
 //The entire operation, including retries, has a 20-second timeout//.
-
-
 
 // The circuit breaker opens when at least 5 requests have been observed in its 30-second sampling window and at least 50% fail. It then stays open for 10 seconds.

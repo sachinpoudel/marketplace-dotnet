@@ -1,4 +1,5 @@
 using System;
+using MarketPlace.Domain.Carts.Enums;
 using MarketPlace.Domain.Common.Entities;
 using MarketPlace.Domain.Products.ValueObjects;
 

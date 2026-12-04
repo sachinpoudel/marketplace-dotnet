@@ -40,14 +40,23 @@ public class Cart : AggregateRoot<CartId>
     public decimal CalculateTotalPrice() =>
         _items.Sum(item => item.Quantity * item.PriceAtTheTimeOfAdding);
 
-    public void RemoveItem(CartItemId cartItemId)
+    public void RemoveItems(List<CartItemId> cartItemIds)
     {
-        _items.Remove(_items.FirstOrDefault(i => i.Id.Equals(cartItemId)));
+        _items.RemoveAll(i => cartItemIds.Contains(i.Id));
+    }
+public void RemoveItem(CartItemId cartItemId)
+    {
+        var itemToRemove = _items.FirstOrDefault(i => i.Id.Equals(cartItemId));
+        if (itemToRemove != null)
+        {
+            _items.Remove(itemToRemove);
+        }
     }
     public void ClearCart()
     {
         _items.Clear();
     }
+
     public void ChangeQuantity(ProductId productId, int newQuantity, int availableStock)
     {
         var existingItem = _items.FirstOrDefault(i => i.ProductId.Equals(productId));

@@ -19,10 +19,16 @@ public class UnitOfWork : IUnitOfWork, IDisposable
     private readonly ApplicationDbContext _context;
     private IDbContextTransaction _currentTransaction; // this means that we can have only one transaction at a time
     private bool _disposed;
-    private static readonly JsonSerializerOptions SerializerOptions = new()
+ private static readonly JsonSerializerOptions SerializerOptions = new()
+{
+    Converters =
     {
-        Converters = { new VendorIdJsonConverter() },
-    };
+        new VendorIdJsonConverter(),
+        new OrderIdJsonConverter(),
+        new ProductIdJsonConverter(),
+        new PaymentIdJsonConverter()
+    }
+};
 
     public IProductRepository ProductRepository { get; }
     public ICategoryRepository CategoryRepository { get; }

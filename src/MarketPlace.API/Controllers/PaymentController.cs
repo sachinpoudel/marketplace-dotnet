@@ -34,7 +34,7 @@ public class PaymentController(IMediator mediator) : ControllerBase
         return result.IsFailure ? Problem(result.Error.Message) : Ok(result);
     }
 
-    [HttpGet("callback")]
+    [HttpGet("khalti-callback")]
     [AllowAnonymous]
     public async Task<IActionResult> KhaltiCallback(
         [FromQuery] string pidx,
