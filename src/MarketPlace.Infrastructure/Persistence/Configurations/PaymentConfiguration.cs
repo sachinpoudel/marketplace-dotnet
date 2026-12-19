@@ -1,6 +1,7 @@
 using System;
 using MarketPlace.Domain.Orders.ValueObjects;
 using MarketPlace.Domain.Payments;
+using MarketPlace.Domain.Payments.Enums;
 using MarketPlace.Domain.Payments.ValueObjects;
 using MarketPlace.Infrastructure.Identity.Models;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.Property(p => p.Amount).IsRequired();
 
-        builder.Property(p => p.Status).IsRequired();
+        builder.Property(p => p.Status).IsRequired().HasConversion(
+            status => status.ToString(),
+            value => Enum.Parse<PaymentStatus>(value)
+        );
         builder.Property(p => p.Method).IsRequired();
         builder.Property(p => p.TransactionId).IsRequired(false);
         builder.Property(p => p.PaidAt).IsRequired();

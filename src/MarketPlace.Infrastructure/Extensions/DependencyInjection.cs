@@ -90,40 +90,8 @@ public static class InfrastructureExtensions
                         )
                     );
                 }
-            )
-            .AddStandardResilienceHandler(options =>
-            {
-                // options.Retry.DisableForUnsafeHttpMethods();
-                ConfigureKhaltiResilience(options);
-            });
-
-        services
-            .AddHttpClient(
-                "KhaltiLookup",
-                (serviceProvider, client) =>
-                {
-                    var settings = serviceProvider
-                        .GetRequiredService<IOptions<KhaltiSettings>>()
-                        .Value;
-
-                    client.BaseAddress = new Uri(settings.BaseUrl);
-
-                    client.DefaultRequestHeaders.Accept.Add(
-                        new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue(
-                            "application/json"
-                        )
-                    );
-                }
-            )
-            .AddStandardResilienceHandler(options =>
-            {
-                options.Retry.MaxRetryAttempts = 2;
-                options.Retry.Delay = TimeSpan.FromSeconds(1);
-                options.Retry.BackoffType = DelayBackoffType.Exponential;
-                options.Retry.UseJitter = true;
-
-                ConfigureKhaltiResilience(options);
-            });
+            ).AddKhaltiResilience(); 
+          
 
         services.AddHostedService<ExpiredReservationWorker>();
         services.AddHostedService<PendingRefundWorker>();
@@ -147,23 +115,7 @@ public static class InfrastructureExtensions
         return services;
     }
 
-    private static void ConfigureKhaltiResilience(HttpStandardResilienceOptions options)
-    {
-        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(20);
-        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(8);
 
-        options.CircuitBreaker.FailureRatio = 0.5;
-        options.CircuitBreaker.MinimumThroughput = 5;
-        options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-        options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(10);
-
-        options.Retry.OnRetry = args =>
-        {
-            Console.WriteLine($"Retrying Khalti request. Attempt: {args.AttemptNumber}, Delay:");
-
-            return ValueTask.CompletedTask;
-        };
-    }
 }
 // Lookup gets at most 2 retries after the initial attempt.
 

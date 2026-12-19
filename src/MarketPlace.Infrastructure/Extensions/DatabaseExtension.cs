@@ -3,6 +3,7 @@ using MarketPlace.Infrastructure.Persistence;
 using MarketPlace.Infrastructure.Persistence.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MarketPlace.Infrastructure.Extensions;
@@ -28,7 +29,7 @@ public static class DatabaseExtension
                             errorCodesToAdd: null
                         );
                         npgsqloptions.CommandTimeout(60);
-                    });
+                    }).LogTo(Console.WriteLine, LogLevel.Information);
         });
 
         return services;

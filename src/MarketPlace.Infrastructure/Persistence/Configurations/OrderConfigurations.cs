@@ -1,5 +1,6 @@
 using System;
 using MarketPlace.Domain.Orders.Entities;
+using MarketPlace.Domain.Orders.Enums;
 using MarketPlace.Domain.Orders.ValueObjects;
 using MarketPlace.Infrastructure.Identity.Models;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +20,14 @@ public class OrderConfigurations : IEntityTypeConfiguration<Order>
             .ValueGeneratedNever();
 
         builder.Property(o => o.UserId).IsRequired();
-        builder.Property(o => o.Status).IsRequired();
-        builder.Property(o => o.ReservationStatus).IsRequired();
+        builder.Property(o => o.Status).IsRequired().HasConversion(
+            status => status.ToString(),
+            value => Enum.Parse<OrderStatus>(value)
+        );
+        builder.Property(o => o.ReservationStatus).HasConversion(
+            status => status.ToString(),
+            value => Enum.Parse<OrderReservationStatus>(value)
+        );
         builder.HasIndex(o => o.ReservationStatus);
         builder.Property(o => o.ReservationExpiresAt);
         builder.HasIndex(o => o.ReservationExpiresAt);

@@ -4,6 +4,7 @@ using MarketPlace.Domain.Categories.Entities;
 using MarketPlace.Domain.Categories.ValueObjects;
 using MarketPlace.Domain.Common.ValueObjects;
 using MarketPlace.Domain.Products.Entities;
+using MarketPlace.Domain.Products.Enums;
 using MarketPlace.Domain.Products.ValueObjects;
 using MarketPlace.Domain.Vendors.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -42,7 +43,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Price).IsRequired().HasColumnType("decimal(18,2)");
         builder.Property(p => p.StockQuantity).IsRequired();
         builder.Property(p => p.Sku).IsRequired().HasMaxLength(50);
-        builder.Property(p => p.Status).IsRequired();
+        builder.Property(p => p.Status).IsRequired().HasConversion(
+            status => status.ToString(),
+            value => Enum.Parse<ProductStatus>(value)
+        );
         builder.HasQueryFilter(p => !p.IsDeleted);
         builder.Property(p => p.CreatedAt).IsRequired();
         builder.Property(p => p.UpdatedAt).IsRequired();

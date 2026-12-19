@@ -19,7 +19,7 @@ public class OrderRepository(ApplicationDbContext context) : IOrderRepository
     {
         var orderIdValue = OrderId.Create(orderId.Value);
         return await context.Orders.Include(o => o.Items)
-            .FirstOrDefaultAsync(o => o.Id == orderIdValue);
+            .FirstOrDefaultAsync(o => o.Id == orderIdValue, cancellationToken);
     }
 
     public IQueryable<Order> Query()

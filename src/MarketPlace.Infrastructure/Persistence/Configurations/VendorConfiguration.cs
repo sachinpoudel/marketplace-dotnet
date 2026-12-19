@@ -1,4 +1,5 @@
 using MarketPlace.Domain.Vendors.Entities;
+using MarketPlace.Domain.Vendors.Enums;
 using MarketPlace.Domain.Vendors.ValueObjects;
 using MarketPlace.Infrastructure.Identity.Models;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,10 @@ public class VendorConfiguration : IEntityTypeConfiguration<Vendor>
         builder.Property(v => v.TradeName).IsRequired().HasMaxLength(100);
         builder.Property(v => v.Description).HasMaxLength(1000);
    
-        builder.Property(v => v.Status).IsRequired();
+        builder.Property(v => v.Status).HasConversion(
+            status => status.ToString(),
+            value => Enum.Parse<VendorStatus>(value)
+        );
         builder.Property(v => v.BusinessAddress).IsRequired().HasMaxLength(250);
         builder.Property(v => v.ContactEmail).IsRequired().HasMaxLength(200);
         builder.Property(v => v.CreatedAt).IsRequired();

@@ -122,14 +122,16 @@ namespace MarketPlace.Infrastructure.Migrations
                     b.Property<DateTime?>("ReservationExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("ReservationStatus")
-                        .HasColumnType("integer");
+                    b.Property<string>("ReservationStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<decimal>("ShippingCost")
                         .HasColumnType("numeric");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<decimal>("SubTotal")
                         .HasColumnType("numeric");
@@ -223,8 +225,9 @@ namespace MarketPlace.Infrastructure.Migrations
                     b.Property<string>("RefundTransactionId")
                         .HasColumnType("text");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("TransactionId")
                         .HasColumnType("text");
@@ -285,8 +288,9 @@ namespace MarketPlace.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("StockQuantity")
                         .HasColumnType("integer");
@@ -392,8 +396,9 @@ namespace MarketPlace.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("TradeName")
                         .IsRequired()

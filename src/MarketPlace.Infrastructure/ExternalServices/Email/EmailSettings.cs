@@ -11,4 +11,5 @@ public class EmailSettings
     public string Password { get; set; } = string.Empty;
     public string FromAddress { get; set; } = string.Empty;
     public int WorkerCount { get; set; } = 1;
+
 }

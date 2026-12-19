@@ -29,22 +29,22 @@ services:
      - grafana_data:/var/lib/grafana
     restart: always  
 
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
-    container_name: marketplace-elasticsearch
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-    ports:
-      - "127.0.0.1:9200:9200"
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    mem_limit: 1g
-    restart: unless-stopped  
+  # elasticsearch:
+  #   image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
+  #   container_name: marketplace-elasticsearch
+  #   environment:
+  #     discovery.type: single-node
+  #     xpack.security.enabled: "false"
+  #     ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  #   ports:
+  #     - "127.0.0.1:9200:9200"
+  #   volumes:
+  #     - elasticsearch_data:/usr/share/elasticsearch/data
+  #   mem_limit: 1g
+  #   restart: unless-stopped  
  
 volumes:
   prometheus_data:  
   grafana_data:
-  elasticsearch_data:
+  # elasticsearch_data:
         
