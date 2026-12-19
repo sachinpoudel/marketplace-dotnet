@@ -1,6 +1,7 @@
+
 name: Marketplace CI
 
-#when this workflow is triggered
+# When this workflow is triggered
 on:
   push:
     branches:
@@ -8,35 +9,38 @@ on:
 
   pull_request:
     branches:
-      - main    
+      - main
 
   workflow_dispatch:
 
-#permission granted to this workflow
+# Permissions
 permissions:
   contents: read
 
-#where should the workflow execute
-
+# Workflow jobs
 jobs:
   build:
-    name: Build .Net Solution
+    name: Build .NET Solution
     runs-on: ubuntu-latest
 
     steps:
-      -name: Checkout repository
-       uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-#install the dotnet sdk
-      -name: Setup .NET SDK
-       uses: actions/setup-dotnet@v4
-       with:
-          dotnet-version: 10.0.x
+      # Install .NET SDK
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
 
-#restore the nuget packages
-      -name: Restore dependencies
-       run: dotnet restore Marketplace.sln
+      # Restore NuGet packages
+      - name: Restore dependencies
+        run: dotnet restore Marketplace.sln
 
-#compile the solution
-      -name: Build solution
-       run: dotnet build Marketplace.sln --configuration Release --no-restore                 
+      # Compile solution
+      - name: Build solution
+        run: dotnet build Marketplace.sln --configuration Release --no-restore
+
+      # Run tests
+      - name: Run tests
+        run: dotnet test Marketplace.sln --no-build --configuration Release
