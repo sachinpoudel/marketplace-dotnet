@@ -38,7 +38,8 @@ builder.Services.AddApiDocumentation();
     app.MapControllers();
     app.MapHealthCheckEndpoint();
     app.MapPrometheusScrapingEndpoint();
-app.UseHangfireDashboard();    app.MapGet("/", () => "Hello World!");
+app.UseHangfireDashboard();   
+ app.MapGet("/", () => "Hello World!");
 
     app.Run();
 }
