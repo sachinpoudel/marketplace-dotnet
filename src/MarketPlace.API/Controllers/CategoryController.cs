@@ -12,6 +12,6 @@ public class CategoryController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryCommand request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+        return  result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
     }
 }
