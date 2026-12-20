@@ -15,7 +15,7 @@ namespace MarketPlace.API.Controllers
         )
         {
             var result = await mediator.Send(new ApproveVendorCommand(vendorId));
-            return result.IsFailure ? Problem(result.Error.Message) : Ok(result);
+            return  result.IsFailure ? Problem(result.Error.Message) : Ok(result);
         }
     }
 }
