@@ -146,6 +146,8 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
 
     public void AdjustStock(int quantityDelta)
     {
+
+        if(quantityDelta < 0) throw new DomainException("Quantity delta cannot be negative.");
         var newQuantity = StockQuantity + quantityDelta;
         if (newQuantity < 0)
             throw new DomainException("Stock quantity cannot go below zero.");
