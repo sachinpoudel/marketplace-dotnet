@@ -63,7 +63,7 @@ public sealed class Vendor : AggregateRoot<VendorId>
         
         string businessAddress,
         string contactEmail
-    ) // status param removed
+    ) 
     {
         if (string.IsNullOrWhiteSpace(legalName) && string.IsNullOrWhiteSpace(tradeName))
             return Result<Vendor>.Failure(VendorError.VendorNameIsRequired());

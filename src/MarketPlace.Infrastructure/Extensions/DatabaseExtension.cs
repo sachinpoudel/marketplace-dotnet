@@ -10,7 +10,7 @@ namespace MarketPlace.Infrastructure.Extensions;
 
 public static class DatabaseExtension
 {
-    public static IServiceCollection AddDatabase(this IServiceCollection services)
+    public static  IServiceCollection AddDatabase(this IServiceCollection services)
     {
         services.AddDbContextPool<ApplicationDbContext>((provider, options) =>
         {
@@ -24,8 +24,8 @@ public static class DatabaseExtension
             options.UseNpgsql(connString, npgsqloptions =>
                     {
                         npgsqloptions.EnableRetryOnFailure(
-                            maxRetryCount: 5,
-                            maxRetryDelay: TimeSpan.FromSeconds(10),
+                            maxRetryCount: provider.GetRequiredService<IOptions<ConnectionSettings>>().Value.MaxRetryCount,
+                            maxRetryDelay: TimeSpan.FromSeconds(provider.GetRequiredService<IOptions<ConnectionSettings>>().Value.MaxRetryDelaySeconds),
                             errorCodesToAdd: null
                         );
                         npgsqloptions.CommandTimeout(60);

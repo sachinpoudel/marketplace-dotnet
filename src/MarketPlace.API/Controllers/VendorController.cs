@@ -13,6 +13,7 @@ public class VendorController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
     [Consumes("multipart/form-data")]
+    [Authorize]
     public async Task<IActionResult> CreateVendor(
         [FromForm] CreateVendorRequest request,
         CancellationToken cancellationToken

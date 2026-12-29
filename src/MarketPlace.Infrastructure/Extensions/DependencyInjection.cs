@@ -24,6 +24,7 @@ using MarketPlace.Infrastructure.ExternalServices.Payments.khalti;
 using MarketPlace.Infrastructure.Identity.Models;
 using MarketPlace.Infrastructure.Identity.Services;
 using MarketPlace.Infrastructure.Persistence;
+using MarketPlace.Infrastructure.Persistence.Options;
 using MarketPlace.Infrastructure.Persistence.Outbox;
 using MarketPlace.Infrastructure.Persistence.Queries;
 using MarketPlace.Infrastructure.Persistence.Repositories;
@@ -111,6 +112,37 @@ public static class InfrastructureExtensions
                 typeof(PaymentRefundedEvent),
             }
         ));
+
+
+    services.AddOptions<KhaltiSettings>()
+            .BindConfiguration("KhaltiSettings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+            services.AddOptions<JwtSettings>()
+            .BindConfiguration("JwtSettings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+            services.AddOptions<EmailSettings>()
+            .BindConfiguration("EmailSettings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+            services.AddOptions<CloudinarySettings>()
+            .BindConfiguration("CloudinarySettings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+            services.AddOptions<HangfireSettings>()
+            .BindConfiguration("HangfireSettings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+            services.AddOptions<ConnectionSettings>()
+            .BindConfiguration("ConnectionStrings")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services;
     }

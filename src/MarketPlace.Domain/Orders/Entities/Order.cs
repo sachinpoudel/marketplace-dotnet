@@ -157,10 +157,13 @@ public class Order : AggregateRoot<OrderId>
         RecalculateTotals();
     }
 
-    public void Confirm()
+    public Result Confirm()
     {
         if (Status != OrderStatus.Pending)
             throw new DomainException("Only pending orders can be confirmed.");
+
+  if (ReservationStatus != OrderReservationStatus.Consumed)
+        return Result.Failure(OrderError.InvalidReservation());
 
         if (_items.Count == 0)
             throw new DomainException("Cannot confirm an empty order.");
@@ -168,6 +171,7 @@ public class Order : AggregateRoot<OrderId>
         Status = OrderStatus.Confirmed;
         UpdatedAt = DateTime.UtcNow;
         RaiseDomainEvent(new OrderPlacedEvent(Id));
+        return Result.Success();
     }
 
     public void StartProcessing()

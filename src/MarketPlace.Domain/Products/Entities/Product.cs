@@ -174,7 +174,7 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
 
     public Result CommitReservedStock(int quantity) // This method is used to commit the reserved stock after a successful order placement
     {
-        if (quantity <= 0 && quantity > ReservedStockQuantity)
+        if (quantity <= 0 || quantity > ReservedStockQuantity)
             throw new DomainException("Invalid reservation commit.");
 
         StockQuantity -= quantity;

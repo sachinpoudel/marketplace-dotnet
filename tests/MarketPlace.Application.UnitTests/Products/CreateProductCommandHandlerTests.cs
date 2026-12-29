@@ -61,7 +61,7 @@ public class CreateProductCommandHandlerTests
     }
 
     [Fact]
-    public void Handle_WithInvalidCategories_ShouldReturnFailureResult()
+    public async Task Handle_WithInvalidCategories_ShouldReturnFailureResult()
     {
         _currentUserMock.Setup(x => x.GetCurrentUserId()).Returns(Guid.NewGuid());
         _vendorRepositoryMock
@@ -77,7 +77,7 @@ public class CreateProductCommandHandlerTests
             .ReturnsAsync(0);
         var command = CreateValidCommand();
         var handler = CreateHandler();
-        var result = handler.Handle(command, CancellationToken.None).Result;
+        var result = await handler.Handle(command, CancellationToken.None);
         Assert.True(result.IsFailure);
     }
 

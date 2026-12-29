@@ -1,18 +1,27 @@
 using System;
+using MaketPlace.Application.Common.Interfaces.UnitOfWork;
 using MarketPlace.Application.Common.Interfaces.Repositories;
 using MarketPlace.Domain.Carts;
+using MarketPlace.Domain.Orders.Enums;
+using MarketPlace.Domain.Payments.Enums;
 using MarketPlace.Domain.Payments.Events;
 using MediatR;
 
-namespace MarketPlace.Application.DomainEventHandlers.Payments;
+namespace MarketPlace.Application.Features.Payments.DomainEvents;
+
+
 
 public sealed class PaymentPaidEventHandler(
     IOrderRepository orderRepository,
     IProductRepository productRepository,
-    ICartRepository cartRepository
+    ICartRepository cartRepository,
+    IPaymentRepository paymentRepository,
+    IUnitOfWork unitOfWork
 ) : INotificationHandler<PaymentPaidEvent>
 {
-    public async Task Handle(PaymentPaidEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(
+        PaymentPaidEvent notification,
+        CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetOrderByIdAsync(
             notification.OrderId,
@@ -20,41 +29,93 @@ public sealed class PaymentPaidEventHandler(
         );
 
         if (order is null)
-            throw new InvalidOperationException("Order not found for this payment.");
+            throw new InvalidOperationException(
+                "Order not found for this payment."
+            );
+
+        var payment = await paymentRepository.GetPaymentByOrderIdAsync(
+            order.Id,
+            cancellationToken
+        );
+
+        if (payment is null)
+            throw new InvalidOperationException(
+                "Payment not found for this order."
+            );
+
+        if (payment.Status != PaymentStatus.Completed)
+            throw new InvalidOperationException(
+                "Payment has not been completed."
+            );
+
+        if (order.ReservationStatus == OrderReservationStatus.Consumed &&
+            order.Status == OrderStatus.Confirmed)
+            return;
+
+        if (order.Status != OrderStatus.Pending)
+            throw new InvalidOperationException(
+                "Only pending orders can be confirmed."
+            );
+
+        if (order.ReservationStatus != OrderReservationStatus.Active)
+            throw new InvalidOperationException(
+                "Order reservation is not active."
+            );
 
         foreach (var item in order.Items)
         {
-            var product = await productRepository.GetByIdAsync(item.ProductId, cancellationToken);
+            var product = await productRepository.GetByIdAsync(
+                item.ProductId,
+                cancellationToken
+            );
+
             if (product is null)
                 throw new InvalidOperationException(
-                    $"Product with ID {item.ProductId} not found for this order."
+                    $"Product {item.ProductId} not found."
                 );
+
             var result = product.CommitReservedStock(item.Quantity);
+
             if (result.IsFailure)
                 throw new InvalidOperationException(
-                    $"Failed to commit reserved stock for product with ID {item.ProductId}."
+                    $"Failed to commit stock for product {item.ProductId}."
                 );
-            var cart = await cartRepository.GetCartByUserIdAsync(order.UserId, cancellationToken);
-            if (cart is null)
-                throw new InvalidOperationException(
-                    $"Cart not found for user with ID {order.UserId}."
-                );
+        }
 
-            var productIds = order.Items.Select(i => i.ProductId).ToList();
+        var reservationResult = order.ConsumeReservation();
+
+        if (reservationResult.IsFailure)
+            throw new InvalidOperationException(
+                "Failed to consume order reservation."
+            );
+
+        var confirmResult = order.Confirm();
+
+        if (confirmResult.IsFailure)
+            throw new InvalidOperationException(
+                "Failed to confirm order."
+            );
+
+        var cart = await cartRepository.GetCartByUserIdAsync(
+            order.UserId,
+            cancellationToken
+        );
+
+        if (cart is not null)
+        {
+            var productIds = order.Items
+                .Select(item => item.ProductId)
+                .ToHashSet();
 
             var cartItemIds = cart.Items
-                .Where(i => productIds.Contains(i.ProductId))
-                .Select(i => i.Id)
+                .Where(item => productIds.Contains(item.ProductId))
+                .Select(item => item.Id)
                 .ToList();
 
-            cart.RemoveItems(cartItemIds);
-
-
-
-
-
+            if (cartItemIds.Count > 0)
+                cart.RemoveItems(cartItemIds);
         }
-        order.ConsumeReservation();
-        order.Confirm();
+
+        await unitOfWork.CommitAsync(cancellationToken);
     }
 }

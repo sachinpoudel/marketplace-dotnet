@@ -16,14 +16,14 @@ namespace MarketPlace.API.Controllers;
 public class ProductController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = "VendorOnly")]
     public async Task<IActionResult> CreateProduct(
         CreateProductCommand request,
         CancellationToken cancellationToken
     )
     {
         var result = await mediator.Send(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+        return result.IsFailure ? Problem(result.Error.Message) : Ok(result.Value);
     }
 
     [HttpGet]

@@ -20,30 +20,12 @@ public static class WebExtension
                 configuration.ReadFrom.Configuration(context.Configuration);
             }
         );
-        builder.Services.AddCors(options =>
-        {
-            options.AddPolicy(
-                "myPolicyName",
-                policy =>
-                {
-                    policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-                }
-            );
-            options.AddPolicy(
-                "AllowOnlySomeOrigins",
-                policy =>
-                {
-                    policy.WithOrigins("http://localhost:3000/");
-                }
-            );
-        });
-        builder.Services.AddAuthorization(options =>
-        {
-            options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
-            options.AddPolicy("VendorOnly", policy => policy.RequireRole("Vendor"));
 
-            options.AddPolicy("CustomerOnly", policy => policy.RequireRole("Customer"));
-        });
+        builder
+            .Services.AddAuthorizationBuilder()
+            .AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"))
+            .AddPolicy("VendorOnly", policy => policy.RequireRole("Vendor"))
+            .AddPolicy("CustomerOnly", policy => policy.RequireRole("Customer"));
 
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails(options =>
@@ -56,25 +38,11 @@ public static class WebExtension
                     $"{ctx.HttpContext.Request.Method} {ctx.HttpContext.Request.Path}";
             };
         });
-        builder.Services.Configure<ConnectionSettings>(
-            builder.Configuration.GetSection("ConnectionSettings")
-        );
-        builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
-        builder.Services.Configure<KhaltiSettings>(
-            builder.Configuration.GetSection("KhaltiSettings")
-        );
-        builder.Services.Configure<EmailSettings>(
-            builder.Configuration.GetSection("EmailSettings")
-        );
-        builder.Services.Configure<HangfireSettings>(
-            builder.Configuration.GetSection("HangfireSettings")
-        );
-        builder.Services.Configure<CloudinarySettings>(
-            builder.Configuration.GetSection("CloudinarySettings")
-        );
+       
 
         builder.Services.AddHealthCheckServices();
         builder.Services.AddObervability();
+        builder = builder.AddCorsConfiguration();
         builder.Services.AddControllers();
         builder.Services.AddHttpContextAccessor();
     }

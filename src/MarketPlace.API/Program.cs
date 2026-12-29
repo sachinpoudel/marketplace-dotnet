@@ -31,8 +31,8 @@ builder.Services.AddApiDocumentation();
     }
     app.UseRouting();
     app.UseExceptionHandler();
-    // app.UseCors("myPolicyName");
-    // app.UseHttpsRedirection();
+    app.UseCors("myPolicyName");
+    app.UseHttpsRedirection();
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
