@@ -1,4 +1,5 @@
 using MarketPlace.Domain.Categories.ValueObjects;
+using MarketPlace.Domain.Common.Exceptions;
 using MarketPlace.Domain.Common.ValueObjects;
 using MarketPlace.Domain.Products.Entities;
 using MarketPlace.Domain.Vendors.ValueObjects;
@@ -35,7 +36,7 @@ public class UpdateTests
         var product = CreateValidProduct();
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<DomainException>(() =>
             product.UpdateDetails(
                 "",
                 "Updated description",
@@ -45,7 +46,7 @@ public class UpdateTests
             )
         );
 
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<DomainException>(() =>
             product.UpdateDetails(
                 "Updated Laptop",
                 "Updated description",
@@ -55,7 +56,7 @@ public class UpdateTests
             )
         );
 
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<DomainException>(() =>
             product.UpdateDetails(
                 "Updated Laptop",
                 "Updated description",

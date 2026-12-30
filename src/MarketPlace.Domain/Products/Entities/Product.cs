@@ -130,6 +130,8 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
             throw new DomainException("Product price cannot be negative.");
         if (stockQuantity < 0)
             throw new DomainException("Stock quantity cannot be negative.");
+            if (stockQuantity < ReservedStockQuantity)
+    throw new DomainException("Stock quantity cannot be less than reserved stock.");
         Name = name;
         Description = description;
         Price = price;
@@ -161,7 +163,7 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
 
     public void ReserveStock(int quantity)
     {
-        if (quantity <= 0)
+        if (quantity <= 0 || StockQuantity - ReservedStockQuantity < quantity) 
             throw new DomainException("Quantity to reserve must be greater than zero.");
 
         if (StockQuantity < quantity)

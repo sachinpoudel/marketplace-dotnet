@@ -116,6 +116,6 @@ public sealed class PaymentPaidEventHandler(
                 cart.RemoveItems(cartItemIds);
         }
 
-        await unitOfWork.CommitAsync(cancellationToken);
+        
     }
 }

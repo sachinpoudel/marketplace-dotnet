@@ -20,7 +20,7 @@ public class StockTests
     public void AdjustStock_WithNegativeQuantity_ShouldThrowException()
     {
         var product = CreateValidProduct();
-        Assert.Throws<ArgumentException>(() => product.AdjustStock(-5));
+        Assert.Throws<DomainException>(() => product.AdjustStock(-5));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class StockTests
     public void ReserveStock_WithNegativeQuantity_ShouldThrowException()
     {
         var product = CreateValidProduct();
-        Assert.Throws<ArgumentException>(() => product.ReserveStock(-5));
+        Assert.Throws<DomainException>(() => product.ReserveStock(-5));
     }
 
     [Fact]

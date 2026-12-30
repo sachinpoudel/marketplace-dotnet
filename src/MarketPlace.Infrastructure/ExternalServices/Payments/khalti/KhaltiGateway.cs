@@ -13,6 +13,8 @@ namespace MarketPlace.Infrastructure.ExternalServices.Payments.khalti;
 
 public class KhaltiGateway : IPaymentGateway
 {
+    public const string LookupClientName = "KhaltiLookup";
+
     private readonly HttpClient _httpClient;
     private readonly KhaltiSettings _settings; // Injected via IOptions
     private readonly HttpClient _lookupHttpClient;
@@ -21,9 +23,12 @@ public class KhaltiGateway : IPaymentGateway
     {
         _httpClient = httpClient;
         _settings = settings.Value;
-        _lookupHttpClient = httpClientFactory.CreateClient("KhaltiLookup");
+        _lookupHttpClient = httpClientFactory.CreateClient(LookupClientName);
     }
 
+
+
+// initiate payment
     public async Task<PaymentInitiateResponse> InitiatePaymentAsync(
         PaymentInitiateRequest request,
         CancellationToken cancellationToken = default
@@ -64,7 +69,7 @@ public class KhaltiGateway : IPaymentGateway
         {
             return new PaymentInitiateResponse(false, null, null, "Failed to connect to Khalti");
         }
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
         var khaltiResponse = JsonSerializer.Deserialize<KhaltiInitiateResponse>(responseContent);
 
         if (
@@ -87,6 +92,11 @@ public class KhaltiGateway : IPaymentGateway
         );
     }
 
+
+
+//refund
+
+
     public async Task<PaymentRefundResponse> RefundPaymentAsync(
         PaymentRefundRequest request,
         CancellationToken cancellationToken = default
@@ -104,13 +114,6 @@ public class KhaltiGateway : IPaymentGateway
 
         var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
 
-        // if(response.IsSuccessStatusCode){
-        //     throw new TimeoutException("Simulated timeout after Khalti refund.");        }
-
-        
-        if ((int)response.StatusCode >= 500)
-            throw new HttpRequestException("Simulated Khalti failure.");
-        
         if (!response.IsSuccessStatusCode)
         {
             return new PaymentRefundResponse(
@@ -134,6 +137,10 @@ public class KhaltiGateway : IPaymentGateway
         return new PaymentRefundResponse(true, khaltiResponse?.transaction_id ?? null, null);
     }
 
+
+
+
+//   lookup 
     public async Task<PaymentVerifyResponse> VerifyPaymentAsync(
         PaymentVerifyRequest request,
         CancellationToken cancellationToken = default
@@ -182,6 +189,18 @@ public class KhaltiGateway : IPaymentGateway
                 null,
                 null,
                 "Invalid response from Khalti.",
+                GatewayPaymentStatus.Unknown
+            );
+        }
+
+        if (!string.Equals(khaltiResponse.pidx, request.ExternalReferenceId, StringComparison.Ordinal))
+        {
+            return new PaymentVerifyResponse(
+                false,
+                0,
+                null,
+                null,
+                "Khalti lookup returned a different pidx.",
                 GatewayPaymentStatus.Unknown
             );
         }

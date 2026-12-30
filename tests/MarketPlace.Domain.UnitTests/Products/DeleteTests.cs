@@ -12,18 +12,22 @@ public class DeleteTests
     public void DeleteProduct_ShouldMarkAsDeleted()
     {
         var product = CreateValidProduct();
+        product.ReduceStock(product.StockQuantity);
         product.Delete();
         Assert.True(product.IsDeleted);
         Assert.NotNull(product.DeletedOnUtc);
     }
     [Fact]
-    public void DeleteProduct_WhenAlreadyDeleted_ShouldNotChangeDeletedStatus()
+    public void DeleteProduct_WhenAlreadyDeleted_ShouldThrowException()
     {
         var product = CreateValidProduct();
+        product.ReduceStock(product.StockQuantity);
         product.Delete();
-        product.Delete(); 
+        var deletedOnUtc = product.DeletedOnUtc;
+
+        Assert.Throws<DomainException>(() => product.Delete());
         Assert.True(product.IsDeleted);
-        Assert.NotNull(product.DeletedOnUtc);
+        Assert.Equal(deletedOnUtc, product.DeletedOnUtc);
     }
 
     [Fact]

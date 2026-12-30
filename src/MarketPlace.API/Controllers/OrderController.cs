@@ -5,18 +5,18 @@ using MarketPlace.Application.Features.Orders.Command.Create;
 using MarketPlace.Application.Features.Orders.Command.Deliver;
 using MarketPlace.Application.Features.Orders.Command.Process;
 using MarketPlace.Application.Features.Orders.Command.Ship;
-using MarketPlace.Application.Features.Orders.Dtos;
 using MarketPlace.Application.Features.Orders.Queries.GetMyOrders;
 using MarketPlace.Application.Features.Orders.Queries.GetOrderById;
-using MarketPlace.Domain.Common.ResultPattern;
+using MarketPlace.Domain.Common.BaseErrors;
 using MediatR;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MarketPlace.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class OrderController(IMediator mediator) : ControllerBase
     {
         [HttpPost]
@@ -25,14 +25,8 @@ namespace MarketPlace.API.Controllers
             CancellationToken cancellationToken
         )
         {
-            var result = await mediator
-                .Send(command, cancellationToken)
-                .MatchAsync<OrderDetailDto, IActionResult>(
-                    onSuccess => Ok(onSuccess),
-                    onFailure => Problem(onFailure.Message)
-                );
-            return result;
-            // return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
+            var result = await mediator.Send(command, cancellationToken);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpPost("cancel/{orderId:guid}")]
@@ -42,13 +36,8 @@ namespace MarketPlace.API.Controllers
         )
         {
             var command = new CancelOrderCommand(orderId);
-            return await mediator
-                .Send(command, cancellationToken)
-                .MatchAsync<CancelOrderDto, IActionResult>(
-                    onSuccess => Ok(onSuccess),
-                    onFailure => Problem(onFailure.Message)
-                );
-            // return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
+            var result = await mediator.Send(command, cancellationToken);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpPost("confirm/{orderId:guid}")]
@@ -59,7 +48,7 @@ namespace MarketPlace.API.Controllers
         {
             var command = new ConfirmOrderCommand(orderId);
             var result = await mediator.Send(command, cancellationToken);
-            return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpPost("delivery/{orderId:guid}")]
@@ -70,8 +59,7 @@ namespace MarketPlace.API.Controllers
         {
             var command = new DeliverOrderCommand(orderId);
             var result = await mediator.Send(command, cancellationToken);
-            return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
-            // return await result.
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpPost("process/{orderId:guid}")]
@@ -82,7 +70,7 @@ namespace MarketPlace.API.Controllers
         {
             var command = new ProcessOrderCommand(orderId);
             var result = await mediator.Send(command, cancellationToken);
-            return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpPost("ship/{orderId:guid}")]
@@ -92,10 +80,8 @@ namespace MarketPlace.API.Controllers
         )
         {
             var command = new ShipOrderCommand(orderId);
-            var updatedResult = await mediator.Send(command, cancellationToken);
-            return updatedResult.IsFailure
-                ? updatedResult.Error.ToActionResult()
-                : Ok(updatedResult.Value);
+            var result = await mediator.Send(command, cancellationToken);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
 
         [HttpGet("my-orders")]
@@ -107,7 +93,6 @@ namespace MarketPlace.API.Controllers
         {
             var query = new GetMyOrdersQuery(pageNumber, pageSize);
             var result = await mediator.Send(query, cancellationToken);
-
             return Ok(result);
         }
 
@@ -117,14 +102,16 @@ namespace MarketPlace.API.Controllers
             CancellationToken cancellationToken = default
         )
         {
-            if(orderId == Guid.Empty)
+            if (orderId == Guid.Empty)
             {
-                return BadRequest("Invalid order ID.");
+                return BaseError
+                    .BadRequest("Invalid order ID.", "The provided order ID is not valid.")
+                    .ToActionResult(HttpContext);
             }
+
             var query = new GetOrderByIdQuery(orderId);
-            Console.WriteLine($"Received request to get order with ID: {orderId}"); // Debugging line
             var result = await mediator.Send(query, cancellationToken);
-            return result.IsFailure ? result.Error.ToActionResult() : Ok(result.Value);
+            return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
         }
     }
 }

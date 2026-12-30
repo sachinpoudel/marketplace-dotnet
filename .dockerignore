@@ -1,4 +1,4 @@
-CKERIGNORE
+DOCKERIGNORE
 **/bin/
 **/obj/
 **/.vs/

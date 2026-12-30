@@ -1,4 +1,5 @@
 using MarketPlace.API.Contracts.Vendors;
+using MarketPlace.API.Handlers;
 using MarketPlace.Application.Features.Vendors.Command;
 using MarketPlace.Application.Features.Vendors.Command.Create;
 using MediatR;
@@ -32,6 +33,6 @@ public class VendorController(IMediator mediator) : ControllerBase
             request.ContactEmail
         );
         var result = await mediator.Send(command, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+        return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
     }
 }

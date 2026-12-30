@@ -18,6 +18,7 @@ public class OutboxBackgroundService(IServiceScopeFactory scopeFactory, ILogger<
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var processor = scope.ServiceProvider.GetRequiredService<OutboxProcessor>();
                 await processor.ProcessPendingMessageAsync(stoppingToken);
+            await timer.WaitForNextTickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -27,9 +28,8 @@ public class OutboxBackgroundService(IServiceScopeFactory scopeFactory, ILogger<
             catch (System.Exception)
             {
                 logger.LogError("An error occurred in the outbox background service.");
-                throw;
+                await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken); 
             }
-            await timer.WaitForNextTickAsync(stoppingToken);
         }
     }
 }

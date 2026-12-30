@@ -26,6 +26,17 @@ public class PaymentRepository(ApplicationDbContext context) : IPaymentRepositor
         var payment = await context.Payments.FirstOrDefaultAsync(p => p.OrderId == orderId, cancellationToken);
         return payment;
     }
+
+    public async Task<Payment?> GetPaymentByExternalReferenceIdAsync(
+        string externalReferenceId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context.Payments.FirstOrDefaultAsync(
+            p => p.ExternalReferenceId == externalReferenceId,
+            cancellationToken
+        );
+    }
     public async Task<List<Payment>> GetPendingRefundsAsync(
     int batchSize,
     CancellationToken cancellationToken = default

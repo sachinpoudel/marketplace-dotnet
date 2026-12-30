@@ -66,9 +66,24 @@ public sealed class OrderCancelledEventHandler(
 
             case OrderReservationStatus.Consumed:
 
-                throw new InvalidOperationException(
-                    "Consumed reservation requires an idempotent stock restoration operation."
-                );
+                foreach(var item in order.Items)
+                {
+                    var result = order.RestoreStock();
+                    if(result.IsFailure)
+                        throw new InvalidOperationException(
+                            "Failed to restore stock for the order."
+                        );
+                    var product = await productRepository.GetByIdAsync(
+                        item.ProductId,
+                        cancellationToken
+                    );
+                    if(product is null)
+                        throw new InvalidOperationException(
+                            $"Product {item.ProductId} not found."
+                        );
+                    product.ReStock(item.Quantity);
+                }
+                break;
 
             case OrderReservationStatus.Released:
                 break;

@@ -75,24 +75,11 @@ public static class InfrastructureExtensions
         services.AddScoped<IUserAdministrationService, IdentityUserAdministrationService>();
         services.AddScoped<VendorApprovedEmailJob>();
         services.AddScoped<IVendorApprovedEmailJob, VendorApprovedEmailJob>();
+        services.AddHttpClient<IPaymentGateway, KhaltiGateway>(ConfigureKhaltiHttpClient);
+
         services
-            .AddHttpClient<IPaymentGateway, KhaltiGateway>(
-                (serviceProvider, client) =>
-                {
-                    var settings = serviceProvider
-                        .GetRequiredService<IOptions<KhaltiSettings>>()
-                        .Value;
-
-                    client.BaseAddress = new Uri(settings.BaseUrl);
-
-                    client.DefaultRequestHeaders.Accept.Add(
-                        new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue(
-                            "application/json"
-                        )
-                    );
-                }
-            ).AddKhaltiResilience(); 
-          
+            .AddHttpClient(KhaltiGateway.LookupClientName, ConfigureKhaltiHttpClient)
+            .AddKhaltiResilience();
 
         services.AddHostedService<ExpiredReservationWorker>();
         services.AddHostedService<PendingRefundWorker>();
@@ -113,41 +100,54 @@ public static class InfrastructureExtensions
             }
         ));
 
-
-    services.AddOptions<KhaltiSettings>()
+        services
+            .AddOptions<KhaltiSettings>()
             .BindConfiguration("KhaltiSettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-            services.AddOptions<JwtSettings>()
+        services
+            .AddOptions<JwtSettings>()
             .BindConfiguration("JwtSettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-            services.AddOptions<EmailSettings>()
+        services
+            .AddOptions<EmailSettings>()
             .BindConfiguration("EmailSettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-            services.AddOptions<CloudinarySettings>()
+        services
+            .AddOptions<CloudinarySettings>()
             .BindConfiguration("CloudinarySettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-            services.AddOptions<HangfireSettings>()
+        services
+            .AddOptions<HangfireSettings>()
             .BindConfiguration("HangfireSettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-            services.AddOptions<ConnectionSettings>()
-            .BindConfiguration("ConnectionStrings")
+        services
+            .AddOptions<ConnectionSettings>()
+            .BindConfiguration("ConnectionSettings")
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
         return services;
     }
 
+    private static void ConfigureKhaltiHttpClient(IServiceProvider serviceProvider, HttpClient client)
+    {
+        var settings = serviceProvider.GetRequiredService<IOptions<KhaltiSettings>>().Value;
 
+        client.BaseAddress = new Uri(settings.BaseUrl);
+        client.DefaultRequestHeaders.Accept.Add(
+            new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json")
+        );
+    }
 }
 // Lookup gets at most 2 retries after the initial attempt.
 

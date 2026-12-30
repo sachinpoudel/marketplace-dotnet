@@ -1,0 +1,31 @@
+1) Critical security / secrets (fix first)
+- Remove committed secrets and rotate them. src/MarketPlace.API/appsettings.Development.json contains a real-looking DB connection string, JWT signing key, Khalti secret key, SMTP/Mailtrap credentials, and Cloudinary API secret. Keep only placeholders; use env vars/user-secrets/secret manager. Also audit git history for leaked credentials.
+- Protect Hangfire dashboard. Program.cs calls app.UseHangfireDashboard() with no auth/policy/environment guard. This exposes job management in non-dev environments.
+- Harden auth/config defaults. JWT signing key in config is weak/example-style; enforce strong key length/rotation and separate per-environment settings. appsettings.json is effectively empty (no safe defaults/placeholders for required settings).
+2) Correctness / business-flow bugs
+- Khalti refund path appears broken by debug code. Infrastructure/ExternalServices/Payments/khalti/KhaltiGateway.cs throws HttpRequestException("Simulated Khalti failure.") for any 5xx response (and has commented simulated-timeout code). This will fail real refunds.
+- Khalti lookup client is misconfigured. KhaltiGateway verifies via _lookupHttpClient = httpClientFactory.CreateClient("KhaltiLookup"), but DI only configures the typed HttpClient<IPaymentGateway, KhaltiGateway> (AddInfrastructure + AddKhaltiResilience). The named lookup client has no base address/auth/resilience config.
+- Payment callback/verification flow needs tightening. PaymentController.KhaltiCallback is anonymous and trusts query params (pidx/status/orderId); it verifies then calls PayPaymentCommand which verifies again. Add strict idempotency, order/payment ownership/link checks, consistent failure handling, and clear status mapping (avoid marking failed on ambiguous gateway errors).
+- Order cancellation stock-restore logic looks risky. OrderCancelledEventHandler handles Consumed reservations by looping items but calls order.RestoreStock() inside the loop and does not null-check product before ReStock(...); this can duplicate/throw and leave partial state. Review transaction/consistency boundaries.
+- Outbox worker error handling can kill processing. OutboxBackgroundService logs generic exceptions then rethrows; this can terminate the background service. Add bounded retry/backoff, poison-message handling, and keep the loop alive.
+3) API/security design consistency
+- Review authorization coverage endpoint-by-endpoint. Only a few [Authorize]/policy attributes are visible (e.g., vendor/product create, payment callback anonymous). Cart/order/payment/review/admin/category endpoints should have explicit auth/role/resource-ownership rules; default-deny where appropriate.
+- Standardize error responses. Controllers mix Problem(...), BadRequest(result.Error), Ok(result), and custom ToActionResult(). Use one result-to-HTTP mapping (status code, error code, traceId) for validation/domain/auth/not-found/conflict cases.
+- Remove debug leaks/noise. Console.WriteLine debug statements exist in controllers/handlers/repos/extensions (e.g., order/payment/auth/cart/product/vendor/resilience paths). Replace with structured Serilog logs and remove sensitive/internal debug output.
+4) Validation & application wiring
+- Register FluentValidation validators. ApplicationExtensions registers MediatR + ValidationBehaviour, but there is no AddValidatorsFromAssembly(...) registration. Validators exist under Features/*, so they may never execute.
+- Complete validation coverage. Some commands have validators, but ensure all externally-triggered commands/queries (including payment/Khalti callbacks/refund/pay flows) validate IDs, enums, paging bounds, and required fields.
+5) Reliability / infrastructure / ops
+- Fix Docker healthcheck/runtime mismatch. docker-compose.yml healthcheck uses curl against the API container, but the ASP.NET runtime image in Dockerfile does not install curl; the container can report unhealthy. Use a built-in HTTP probe, add curl/wget, or use a .NET healthcheck approach.
+- Avoid BuildServiceProvider() during DI setup. HangfireExtension builds a provider to read WorkerCount; read options via the options/config pattern without creating a second container.
+- Make DB/EF logging environment-appropriate. DatabaseExtension logs SQL to console (LogTo(Console.WriteLine, LogLevel.Information)) always. Gate by environment/log level and avoid noisy/sensitive production logs.
+- Harden startup/config validation. Good: options validation exists for several settings. Also validate Cors:AllowedOrigins (empty array means CORS policy allows no browser origins), and make HTTPS/redirection/container port behavior explicit for Docker/local.
+- Compose/deployment completeness. docker-compose.yml has only API + monitoring; no Postgres service, no .env.example, commented Elasticsearch service (while docs/README mention it). Add a dev profile/env template and document required vars.
+6) Testing & CI quality gates
+- Replace placeholder tests with real coverage. tests/*/UnitTest1.cs placeholders remain; integration/unit coverage is thin relative to marketplace risk areas (auth, cart, order lifecycle, payment callback/refund, reservations, permissions).
+- Add critical test cases first: payment idempotency/callback tampering, refund success/failure/retry, order cancel+stock restore, outbox processing, role/ownership authorization, validator behavior.
+- Improve CI. Workflow runs restore/build/test and Docker push on main only (.github/workflows/ci.yml). Add format/analyzers, migration validation, test artifacts/coverage, secret scanning, and PR image build (no push) as needed.
+7) Codebase cleanup / maintainability
+- Remove dead/placeholder artifacts. src/MarketPlace.Domain/Class1.cs, test UnitTest1.cs files, unused contracts (e.g., API/Contracts/Vendors/CreateVendorRequest.cs appears unused) should be removed or implemented.
+- Fix naming/typos and small consistency issues. e.g., ObervabilityExtension filename/class typo, generic CORS policy name (myPolicyName), mixed DTO naming/namespace conventions.
+- Docs/config consistency. README mentions Elasticsearch/search and some features as present; compose has Elasticsearch commented and no app integration is visible. .gitignore also contains docs  which is easy to misread/conflict with tracked docs—clarify intent.

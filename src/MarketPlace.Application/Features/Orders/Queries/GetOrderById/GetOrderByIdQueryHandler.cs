@@ -19,9 +19,9 @@ public class GetOrderByIdQueryHandler(ICurrentUser currentUser, IOrderRepository
     {
         var currentUserId = currentUser.GetCurrentUserId();
 
-        var order = orderRepository
+        var order = await orderRepository
             .GetOrderByIdAsync(OrderId.Create(request.OrderId), cancellationToken)
-            .Result;
+            ;
         if (order is null)
             return Result.Failure<OrderDetailDto>(OrderError.OrderNotFound());
 

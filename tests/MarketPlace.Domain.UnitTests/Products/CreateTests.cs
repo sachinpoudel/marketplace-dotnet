@@ -101,7 +101,7 @@ public class CreateTests
         Assert.True(product.IsFailure);
     }
     [Fact]
-    public void Create_WithEmptyImages_ShouldReturnFailure()
+    public void Create_WithEmptyImages_ShouldReturnSuccess()
     {
         //arrange
         var name = "Laptop";
@@ -135,7 +135,8 @@ public class CreateTests
             categoryIds
         );
 
-        Assert.True(product.IsFailure);
+        Assert.True(product.IsSuccess);
+        Assert.Empty(product.Value.Images);
     } 
 
 }

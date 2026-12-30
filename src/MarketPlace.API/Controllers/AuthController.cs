@@ -1,8 +1,7 @@
-using MaketPlace.Application.Features.Auth.Dtos;
+using MarketPlace.API.Handlers;
 using MarketPlace.Application.Features.Auth.Command.Login;
 using MarketPlace.Application.Features.Auth.Command.RefreshToken;
 using MarketPlace.Application.Features.Auth.Command.Register;
-using MarketPlace.Domain.Common.ResultPattern;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,11 +17,14 @@ public class AuthController(ILogger<AuthController> _logger, IMediator _mediator
         CancellationToken cancellationToken
     )
     {
-       return await _mediator.Send(request, cancellationToken).MatchAsync<AuthSessionData, IActionResult>(
-            onSuccess => Ok(onSuccess),
-            onFailure => Problem(onFailure.Message)
-        );
-        // return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+        var result = await _mediator.Send(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            _logger.LogWarning("User registration failed. Code={Code} TraceId={TraceId}", result.Error!.Code, HttpContext.TraceIdentifier);
+            return result.Error.ToActionResult(HttpContext);
+        }
+
+        return Ok(result.Value);
     }
 
     [HttpPost("login")]
@@ -32,10 +34,10 @@ public class AuthController(ILogger<AuthController> _logger, IMediator _mediator
     )
     {
         var result = await _mediator.Send(request, cancellationToken);
-        if (!result.IsSuccess)
+        if (result.IsFailure)
         {
-            _logger.LogError("User login failed");
-            return BadRequest(result.Error);
+            _logger.LogWarning("User login failed. Code={Code} TraceId={TraceId}", result.Error!.Code, HttpContext.TraceIdentifier);
+            return result.Error.ToActionResult(HttpContext);
         }
 
         return Ok(result.Value);
@@ -48,10 +50,10 @@ public class AuthController(ILogger<AuthController> _logger, IMediator _mediator
     )
     {
         var result = await _mediator.Send(request, cancellationToken);
-        if (!result.IsSuccess)
+        if (result.IsFailure)
         {
-            _logger.LogError("Token refresh failed");
-            return BadRequest(result.Error);
+            _logger.LogWarning("Token refresh failed. Code={Code} TraceId={TraceId}", result.Error!.Code, HttpContext.TraceIdentifier);
+            return result.Error.ToActionResult(HttpContext);
         }
 
         return Ok(result.Value);

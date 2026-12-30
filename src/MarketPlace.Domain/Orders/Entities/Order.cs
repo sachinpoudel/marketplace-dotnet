@@ -20,6 +20,7 @@ public class Order : AggregateRoot<OrderId>
     public DateTime CancelledAt { get; private set; }
     public DateTime? ReservationExpiresAt { get; private set; }
     public OrderReservationStatus ReservationStatus { get; private set; }
+    public bool StockRestored { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
     public decimal ShippingCost { get; private set; }
     public decimal SubTotal { get; private set; }
@@ -141,7 +142,14 @@ public class Order : AggregateRoot<OrderId>
 
         RecalculateTotals();
     }
+public Result RestoreStock()
+{
+    if (StockRestored)
+        return Result.Success();
 
+    StockRestored = true;
+    return Result.Success();
+}
     public void ApplyDiscount(decimal amount)
     {
         EnsurePending();

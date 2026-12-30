@@ -21,6 +21,13 @@ public class CreateProductValidator : AbstractValidator<CreateProductCommand>
         RuleFor(x => x.StockQuantity)
             .GreaterThanOrEqualTo(0).WithMessage("Stock quantity must be zero or greater.");
 
+        RuleFor(x => x.CategoryIds)
+            .NotNull().WithMessage("CategoryIds are required.")
+            .NotEmpty().WithMessage("At least one category is required.");
+
+        RuleForEach(x => x.CategoryIds)
+            .NotEmpty().WithMessage("CategoryId must be a non-empty GUID.");
+
         RuleFor(x => x.Sku)
             .NotEmpty().WithMessage("SKU is required.")
             .MaximumLength(50).WithMessage("SKU must not exceed 50 characters.");

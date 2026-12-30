@@ -1,17 +1,18 @@
+using MarketPlace.API.Handlers;
+using MarketPlace.Application.Features.Khalti.Command;
 using MarketPlace.Application.Features.Payments.Command.Create;
-using MarketPlace.Application.Features.Payments.Command.Fail;
 using MarketPlace.Application.Features.Payments.Command.Pay;
 using MarketPlace.Application.Features.Payments.Command.Refund;
-using MarketPlace.Domain.Payments.Enums;
+using MarketPlace.Domain.Common.BaseErrors;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MarketPlace.API.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class PaymentController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
@@ -21,7 +22,7 @@ public class PaymentController(IMediator mediator) : ControllerBase
     )
     {
         var result = await mediator.Send(request, cancellationToken);
-        return result.IsFailure ? Problem(result.Error.Message) : Ok(result);
+        return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
     }
 
     [HttpPost("pay")]
@@ -31,45 +32,32 @@ public class PaymentController(IMediator mediator) : ControllerBase
     )
     {
         var result = await mediator.Send(request, cancellationToken);
-        return result.IsFailure ? Problem(result.Error.Message) : Ok(result);
+        return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
     }
 
     [HttpGet("khalti-callback")]
     [AllowAnonymous]
     public async Task<IActionResult> KhaltiCallback(
         [FromQuery] string pidx,
-        [FromQuery] string status,
         [FromQuery(Name = "purchase_order_id")] Guid orderId,
         CancellationToken cancellationToken
     )
     {
         if (string.IsNullOrWhiteSpace(pidx))
         {
-            return BadRequest(new { Message = "Missing pidx parameter." });
-        }
-        if (!string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase))
-        {
-            await mediator.Send(new FailPaymentCommand(orderId), cancellationToken);
-            return BadRequest(
-                new
-                {
-                    Message = $"Payment was not completed (Status: {status}). You can retry payment for this order.",
-                    OrderId = orderId,
-                }
-            );
+            return BaseError
+                .BadRequest("Missing pidx parameter.", "The 'pidx' query parameter is required.")
+                .ToActionResult(HttpContext);
         }
 
         var result = await mediator.Send(
-            new PayPaymentCommand(orderId, Domain.Payments.Enums.PaymentMethod.Khalti, pidx),
+            new VerifyKhaltiPaymentCommand(pidx, orderId),
             cancellationToken
         );
 
-        if (result.IsFailure)
-        {
-            return BadRequest(result.Error);
-        }
-
-        return Ok(new { Message = "Payment verified and completed!", Data = result.Value });
+        return result.IsFailure
+            ? result.Error!.ToActionResult(HttpContext)
+            : Ok(new { Message = "Payment verified and completed.", Data = result.Value });
     }
 
     [HttpPost("refund")]
@@ -79,6 +67,6 @@ public class PaymentController(IMediator mediator) : ControllerBase
     )
     {
         var result = await mediator.Send(request, cancellationToken);
-        return result.IsFailure ? Problem(result.Error.Message) : Ok(result);
+        return result.IsFailure ? result.Error!.ToActionResult(HttpContext) : Ok(result.Value);
     }
 }

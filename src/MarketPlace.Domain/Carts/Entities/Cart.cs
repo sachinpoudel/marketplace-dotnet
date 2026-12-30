@@ -65,9 +65,14 @@ public void RemoveItem(CartItemId cartItemId)
             throw new InvalidOperationException("Item not found in the cart.");
         }
 
-        int oldQuantity = existingItem?.Quantity ?? 0;
+        if (newQuantity < 0)
+        {
+            throw new InvalidOperationException("Quantity cannot be negative.");
+        }
 
-        if (newQuantity > oldQuantity) // new = 5 and old = 3, then we need to add 2 more, check if stock is available
+        int oldQuantity = existingItem.Quantity;
+
+        if (newQuantity > oldQuantity)
         {
             int amountToAdd = newQuantity - oldQuantity;
             if (amountToAdd > availableStock)
@@ -76,20 +81,19 @@ public void RemoveItem(CartItemId cartItemId)
                     $"Cannot increase quantity. Available stock is {availableStock}."
                 );
             }
-            existingItem?.UpdateQuantity(newQuantity);
+
+            existingItem.UpdateQuantity(newQuantity);
         }
-        else if (newQuantity < oldQuantity) // new = 2 and old = 5, then we need to remove 3, no need to check stock
+        else if (newQuantity < oldQuantity)
         {
-            var amountToRemove = oldQuantity - newQuantity;
-            if (newQuantity <= 0)
+            if (newQuantity == 0)
             {
-                _items.Remove(existingItem); // Remove the item if the new quantity is zero or less
+                _items.Remove(existingItem);
             }
             else
             {
-                throw new InvalidOperationException("Quantity cannot be negative.");
+                existingItem.UpdateQuantity(newQuantity);
             }
-            existingItem?.UpdateQuantity(newQuantity);
         }
     }
 }
